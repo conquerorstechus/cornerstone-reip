@@ -8,12 +8,3 @@ export const PRESENTER_INTRO_LABEL = "sam.tampabayguide.org";
 
 export const EVENT_DISCLAIMER =
   "Any property analysis presented is for educational and informational purposes only and should not be considered an appraisal or legal, tax, or financial advice.";
-
-/** Plain-text description used on the page and in the registration email. */
-export function eventDescriptionText(): string {
-  return [
-    ...EVENT_DESCRIPTION,
-    `Presenter Intro: ${PRESENTER_INTRO_LABEL}`,
-    `Disclaimer: ${EVENT_DISCLAIMER}`,
-  ].join("\n\n");
-}
