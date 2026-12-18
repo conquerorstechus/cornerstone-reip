@@ -19,7 +19,7 @@ export const PICKS_META: Record<
     kicker: "SINGLE FAMILY",
     accent: "#0b6bf2",
     soft: "bg-blue/10",
-    blurb: "Detached houses ranked by cash flow. Request the address and we send it to you right away.",
+    blurb: "Every detached house in this book, ranked by cash flow. Request the address and we send it right away.",
   },
   condos: {
     homeKind: "condo",

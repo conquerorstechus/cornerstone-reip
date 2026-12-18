@@ -1,5 +1,5 @@
 export const EVENT_DESCRIPTION = [
-  "Once a week we scrape every active listing that is within 1 hour of Tampa, and under $500K and using N8N and rank the Top 10 by est ROI across Condos, Townhomes, Single Family Homes and Land.",
+  "Once a week we pull every active listing within an hour of Tampa and under $500K, then rank the full book by estimated cash flow across condos, townhomes, single family homes, and land. This call walks the strongest deals.",
   "We want to present these properties to you to discuss pros/ cons, and get your feedback, we'll keep it short, fast and on point.",
 ] as const;
 

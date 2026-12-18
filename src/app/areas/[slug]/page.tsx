@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { DealCard } from "../../../components/DealCard";
 import { OsmMap } from "../../../components/OsmMap";
 import { ScoreBar, SectionTitle } from "../../../components/Ui";
+import { getViewer } from "../../../lib/accounts";
 import { areaBySlug, getLand, getProperties, MULTIFAMILY } from "../../../lib/data";
 import { monthly, pct, usd } from "../../../lib/format";
 
@@ -14,8 +15,12 @@ export default async function AreaDetailPage({
   const { slug } = await params;
   const a = areaBySlug(slug);
   if (!a) notFound();
-  const [allDeals, allLand] = await Promise.all([getProperties(), getLand()]);
-  const deals = allDeals.filter((p) => p.areaSlug === slug);
+  const [allDeals, allLand, viewer] = await Promise.all([getProperties(), getLand(), getViewer()]);
+  const savedIds = new Set(viewer?.saved.map((s) => s.id) ?? []);
+  const reveal = Boolean(viewer);
+  const deals = allDeals
+    .filter((p) => p.areaSlug === slug)
+    .map((p) => (reveal ? p : { ...p, address: "" }));
   const sfh = deals.filter((d) => (d.homeKind ?? "sfh") === "sfh");
   const condo = deals.filter((d) => d.homeKind === "condo");
   const townhome = deals.filter((d) => d.homeKind === "townhouse");
@@ -91,7 +96,7 @@ export default async function AreaDetailPage({
           <SectionTitle kicker="SINGLE FAMILY" title="Single-family in this area" />
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             {sfh.map((d) => (
-              <DealCard key={d.id} deal={d} compact />
+              <DealCard key={d.id} deal={d} compact saved={savedIds.has(d.id)} />
             ))}
           </div>
         </section>
@@ -102,7 +107,7 @@ export default async function AreaDetailPage({
           <SectionTitle kicker="CONDOS" title="Condos in this area" />
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             {condo.map((d) => (
-              <DealCard key={d.id} deal={d} compact />
+              <DealCard key={d.id} deal={d} compact saved={savedIds.has(d.id)} />
             ))}
           </div>
         </section>
@@ -113,7 +118,7 @@ export default async function AreaDetailPage({
           <SectionTitle kicker="TOWNHOMES" title="Townhomes in this area" />
           <div className="mt-4 grid gap-4 lg:grid-cols-2">
             {townhome.map((d) => (
-              <DealCard key={d.id} deal={d} compact />
+              <DealCard key={d.id} deal={d} compact saved={savedIds.has(d.id)} />
             ))}
           </div>
         </section>

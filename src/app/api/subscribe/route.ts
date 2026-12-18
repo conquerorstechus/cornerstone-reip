@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { addLead } from "@/lib/leads-store";
+import { postWebhook, subscribeWebhookUrl } from "@/lib/webhook";
 
 export const runtime = "nodejs";
-
-/** Same destination as lead forms until SUBSCRIBE_WEBHOOK_URL is set. */
-const DEFAULT_SUBSCRIBE_WEBHOOK =
-  "https://n8n.srv1393511.hstgr.cloud/webhook/form-submission";
 
 /** Newsletter / digest subscribe. Swap SUBSCRIBE_WEBHOOK_URL later without touching lead capture. */
 export async function POST(req: NextRequest) {
@@ -22,7 +20,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "name, email, and phone are required" }, { status: 400 });
   }
 
-  const webhook = process.env.SUBSCRIBE_WEBHOOK_URL?.trim() || DEFAULT_SUBSCRIBE_WEBHOOK;
+  const page = body.page?.trim() || "";
   const payload = {
     action: "subscribe",
     source: "subscribe",
@@ -30,24 +28,20 @@ export async function POST(req: NextRequest) {
     name,
     email,
     phone,
-    page: body.page?.trim() || null,
+    page: page || null,
   };
 
-  let res: Response;
-  try {
-    res = await fetch(webhook, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-  } catch (err) {
-    console.error("Subscribe webhook request failed", err);
-    return NextResponse.json({ error: "Could not record this subscription" }, { status: 502 });
-  }
-
-  if (!res.ok) {
-    const detail = await res.text().catch(() => "");
-    console.error("Subscribe webhook rejected submission", res.status, detail.slice(0, 500));
+  const delivered = await postWebhook(subscribeWebhookUrl(), payload);
+  await addLead({
+    kind: "subscribe",
+    name,
+    email,
+    phone,
+    source: "subscribe",
+    delivered,
+    note: page ? `Signed up from ${page}` : "Digest signup",
+  });
+  if (!delivered) {
     return NextResponse.json({ error: "Could not record this subscription" }, { status: 502 });
   }
 

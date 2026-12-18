@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Exo_2, Manrope } from "next/font/google";
 import { AppShell } from "../components/AppShell";
+import { getViewer } from "../lib/accounts";
 import "./globals.css";
 
 const exo = Exo_2({
@@ -72,11 +73,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const viewer = await getViewer();
   return (
     <html lang="en" className={`${exo.variable} ${manrope.variable} h-full antialiased`}>
       <body className="min-h-dvh bg-paper text-ink">
-        <AppShell>{children}</AppShell>
+        <AppShell viewer={viewer}>{children}</AppShell>
       </body>
     </html>
   );

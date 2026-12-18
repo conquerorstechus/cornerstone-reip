@@ -4,9 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import { Calculator, Calendar, Home, MapPinned, Menu, ScanSearch, X } from "lucide-react";
+import { Bookmark, Calculator, Calendar, Home, MapPinned, Menu, ScanSearch, Shield, X } from "lucide-react";
+import { AccountMenu } from "./AccountMenu";
 import { MarketSelect } from "./MarketSelect";
 import { SiteDisclaimerFooter } from "./Disclaimer";
+import type { PublicViewer } from "../lib/viewer";
 
 const NAV_MAIN: { href: string; label: string; short: string; icon: typeof Home }[] = [
   { href: "/", label: "Deals", short: "Deals", icon: Home },
@@ -16,7 +18,13 @@ const NAV_MAIN: { href: string; label: string; short: string; icon: typeof Home 
   { href: "/analyze", label: "Analyze", short: "Analyze", icon: ScanSearch },
 ];
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  viewer,
+}: {
+  children: React.ReactNode;
+  viewer: PublicViewer | null;
+}) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const menuId = useId();
@@ -43,7 +51,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="flex min-h-dvh">
       <aside className="no-print sticky top-0 hidden h-dvh w-[248px] shrink-0 flex-col border-r border-line bg-white lg:flex">
         <SidebarBrand />
-        <NavLinks path={path} />
+        <NavLinks path={path} viewer={viewer} />
         <SidebarFooter />
       </aside>
 
@@ -74,7 +82,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <X size={22} strokeWidth={1.75} />
           </button>
         </div>
-        <NavLinks path={path} onNavigate={() => setOpen(false)} />
+        <NavLinks path={path} viewer={viewer} onNavigate={() => setOpen(false)} />
         <SidebarFooter />
       </aside>
 
@@ -102,7 +110,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               />
             </Link>
           </div>
-          <MarketSelect />
+          <div className="flex items-center gap-2">
+            <div className="hidden sm:block">
+              <MarketSelect />
+            </div>
+            <AccountMenu viewer={viewer} />
+          </div>
         </header>
         <main className="min-w-0 flex-1 px-4 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8 lg:py-7">
           {children}
@@ -158,10 +171,29 @@ function SidebarBrand() {
   );
 }
 
-function NavLinks({ path, onNavigate }: { path: string; onNavigate?: () => void }) {
+function NavLinks({
+  path,
+  viewer,
+  onNavigate,
+}: {
+  path: string;
+  viewer: PublicViewer | null;
+  onNavigate?: () => void;
+}) {
+  const extra: { href: string; label: string; icon: typeof Home }[] = [
+    {
+      href: "/saved",
+      label: viewer ? `Saved (${viewer.saved.length})` : "Saved",
+      icon: Bookmark,
+    },
+  ];
+  if (viewer?.role === "admin") {
+    extra.push({ href: "/admin", label: "Leads", icon: Shield });
+  }
+
   return (
     <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
-      {NAV_MAIN.map((item) => {
+      {[...NAV_MAIN, ...extra].map((item) => {
         const active =
           item.href === "/"
             ? path === "/"

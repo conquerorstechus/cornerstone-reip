@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { GetMoreInfoButton } from "../../../components/GetMoreInfoButton";
 import { InvestmentModels } from "../../../components/InvestmentModels";
 import { OsmMap } from "../../../components/OsmMap";
+import { SaveDealButton } from "../../../components/SaveDealButton";
 import { assetClassFromHomeKind, getAppreciationProfile } from "../../../lib/appreciation";
+import { getViewer } from "../../../lib/accounts";
 import { areaBySlug, propertyById } from "../../../lib/data";
 import { listingHeadline, monthly, usd } from "../../../lib/format";
 import { KIND_STYLE, picksPathForHomeKind } from "../../../lib/picks";
@@ -46,7 +48,7 @@ export default async function PropertyPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const p = await propertyById(id);
+  const [p, viewer] = await Promise.all([propertyById(id), getViewer()]);
   if (!p) notFound();
 
   const area = areaBySlug(p.areaSlug);
@@ -80,6 +82,7 @@ export default async function PropertyPage({
           <h1 className="mt-2 text-2xl font-semibold text-navy sm:text-3xl">
             {p.beds} bd · {p.baths} ba · {p.sqft.toLocaleString()} sqft
           </h1>
+          {viewer ? <p className="mt-1 text-base font-semibold text-navy">{p.address}</p> : null}
           <p className="mt-1 text-sm text-taupe">
             {p.city}, {p.state} {p.zip}
             {area ? (
@@ -126,7 +129,14 @@ export default async function PropertyPage({
           <p className="text-sm leading-relaxed text-ink/80">{p.description}</p>
         ) : null}
 
-        <GetMoreInfoButton dealId={p.id} dealType="property" className="w-full sm:w-auto" />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <GetMoreInfoButton dealId={p.id} dealType="property" className="w-full sm:w-auto" />
+          <SaveDealButton
+            dealId={p.id}
+            dealType="property"
+            initialSaved={viewer?.saved.some((s) => s.id === p.id) ?? false}
+          />
+        </div>
       </article>
 
       <InvestmentModels

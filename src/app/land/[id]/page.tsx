@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 import { GetMoreInfoButton } from "../../../components/GetMoreInfoButton";
 import { InvestmentModels } from "../../../components/InvestmentModels";
 import { OsmMap } from "../../../components/OsmMap";
+import { SaveDealButton } from "../../../components/SaveDealButton";
 import { SectionTitle, TableScroll } from "../../../components/Ui";
 import { getAppreciationProfile } from "../../../lib/appreciation";
+import { getViewer } from "../../../lib/accounts";
 import { areaBySlug, landById } from "../../../lib/data";
 import { monthly, pct, usd } from "../../../lib/format";
 
@@ -50,7 +52,7 @@ export default async function LandDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const l = await landById(id);
+  const [l, viewer] = await Promise.all([landById(id), getViewer()]);
   if (!l) notFound();
   const area = areaBySlug(l.areaSlug);
   const profile = getAppreciationProfile("land");
@@ -74,6 +76,7 @@ export default async function LandDetailPage({
           <h1 className="mt-2 text-2xl font-semibold text-navy sm:text-3xl">
             {lotLabel(l.acres, l.lotSqft)}
           </h1>
+          {viewer ? <p className="mt-1 text-base font-semibold text-navy">{l.address}</p> : null}
           <p className="mt-1 text-sm text-taupe">
             {l.city}, FL {l.zip}
             {area ? (
@@ -115,7 +118,14 @@ export default async function LandDetailPage({
 
         {l.thesis ? <p className="text-sm leading-relaxed text-ink/80">{l.thesis}</p> : null}
 
-        <GetMoreInfoButton dealId={l.id} dealType="land" className="w-full sm:w-auto" />
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <GetMoreInfoButton dealId={l.id} dealType="land" className="w-full sm:w-auto" />
+          <SaveDealButton
+            dealId={l.id}
+            dealType="land"
+            initialSaved={viewer?.saved.some((s) => s.id === l.id) ?? false}
+          />
+        </div>
       </article>
 
       <InvestmentModels

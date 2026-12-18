@@ -31,6 +31,25 @@ export function cashDownYearlyRor(opts: {
   return (opts.cashFlowMonthly * 12) / price;
 }
 
+export function underwritingLine(p: {
+  yearBuilt?: number;
+  lotSqft?: number;
+  taxMonthly?: number;
+  hoaMonthly?: number;
+  insuranceMonthly?: number;
+  mortgageMonthly?: number;
+}) {
+  const bits = [
+    p.yearBuilt && p.yearBuilt > 1900 ? `Built ${p.yearBuilt}` : null,
+    p.lotSqft ? `${p.lotSqft.toLocaleString()} sf lot` : null,
+    `Tax ${usd(p.taxMonthly ?? 0)}`,
+    `HOA ${usd(p.hoaMonthly ?? 0)}`,
+    `Ins ${usd(p.insuranceMonthly ?? 0)}`,
+    `Mortgage ${usd(p.mortgageMonthly ?? 0)}`,
+  ].filter(Boolean);
+  return bits.join(" · ");
+}
+
 export function listingHeadline(p: { beds: number; baths: number; city: string }) {
   const bath = Number.isInteger(p.baths) ? String(p.baths) : String(p.baths);
   return `${p.beds} bed / ${bath} bath · ${p.city}`;
