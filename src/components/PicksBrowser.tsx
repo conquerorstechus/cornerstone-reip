@@ -227,7 +227,9 @@ export function PicksBrowser({
                             Models
                           </Link>
                           <SaveDealButton dealId={parcel.id} dealType="land" initialSaved={saved.has(parcel.id)} compact />
-                          <GetMoreInfoButton dealId={parcel.id} dealType="land" label="Address" className="min-h-9 px-2.5 text-xs" />
+                          {parcel.address ? null : (
+                            <GetMoreInfoButton dealId={parcel.id} dealType="land" label="Address" className="min-h-9 px-2.5 text-xs" />
+                          )}
                         </div>
                       </td>
                     </tr>

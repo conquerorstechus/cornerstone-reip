@@ -13,7 +13,7 @@ export default async function SavedPage() {
   const viewer = await getViewer();
   if (!viewer) redirect("/login?next=/saved");
 
-  const [properties, land] = await Promise.all([getProperties(), getLand()]);
+  const [properties, land] = await Promise.all([getProperties(true), getLand(true)]);
   const order = new Map(viewer.saved.map((item, index) => [item.id, index]));
   const homes = properties
     .filter((p) => order.has(p.id))

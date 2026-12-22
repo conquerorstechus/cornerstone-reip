@@ -80,7 +80,9 @@ export function DealCard({
             </Link>
             <SaveDealButton dealId={deal.id} dealType="property" initialSaved={saved} />
           </div>
-          <GetMoreInfoButton dealId={deal.id} dealType="property" className="w-full" />
+          {deal.address ? null : (
+            <GetMoreInfoButton dealId={deal.id} dealType="property" className="w-full" />
+          )}
         </div>
       </div>
     </article>

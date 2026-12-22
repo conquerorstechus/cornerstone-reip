@@ -16,7 +16,7 @@ export async function GET(req: Request) {
   }
 
   const format = url.searchParams.get("format") === "json" ? "json" : "csv";
-  const [properties, land] = await Promise.all([getProperties(), getLand()]);
+  const [properties, land] = await Promise.all([getProperties(true), getLand(true)]);
   const stamp = new Date().toISOString().slice(0, 10);
   const note = `${format.toUpperCase()} · ${properties.length} homes · ${land.length} lots`;
 

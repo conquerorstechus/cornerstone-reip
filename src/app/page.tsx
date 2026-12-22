@@ -11,10 +11,11 @@ export default async function HomePage({
   const sp = await searchParams;
   const initial: DealView = isDealView(sp.view ?? "") ? (sp.view as DealView) : "condos";
   const initialPage = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
-  const [digest, land, viewer] = await Promise.all([getDigest(), getLand(), getViewer()]);
+  const viewer = await getViewer();
   const reveal = Boolean(viewer);
-  const deals = reveal ? digest.deals : digest.deals.map((d) => ({ ...d, address: "" }));
-  const lots = reveal ? land : land.map((l) => ({ ...l, address: "" }));
+  const [digest, land] = await Promise.all([getDigest(reveal), getLand(reveal)]);
+  const deals = digest.deals;
+  const lots = land;
   const groups = {
     condos: deals.filter((d) => d.homeKind === PICKS_META.condos.homeKind),
     townhomes: deals.filter((d) => d.homeKind === PICKS_META.townhomes.homeKind),

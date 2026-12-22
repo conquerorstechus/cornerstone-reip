@@ -35,12 +35,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Too many attempts. Try again in a few minutes." }, { status: 429 });
   }
 
-  const result = await loginUser(email, password);
-  if (!result.ok) {
-    return NextResponse.json({ error: result.error }, { status: 401 });
-  }
+  try {
+    const result = await loginUser(email, password);
+    if (!result.ok) {
+      return NextResponse.json({ error: result.error }, { status: 401 });
+    }
 
-  const res = NextResponse.json({ ok: true, role: result.user.role, name: result.user.name });
-  res.cookies.set(SESSION_COOKIE, result.token, sessionCookieOptions());
-  return res;
+    const res = NextResponse.json({ ok: true, role: result.user.role, name: result.user.name });
+    res.cookies.set(SESSION_COOKIE, result.token, sessionCookieOptions());
+    return res;
+  } catch (err) {
+    console.error("Login failed", err);
+    return NextResponse.json({ error: "Could not sign you in. Try again." }, { status: 500 });
+  }
 }

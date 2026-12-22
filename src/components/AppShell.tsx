@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { Bookmark, Calculator, Calendar, Home, MapPinned, Menu, ScanSearch, Shield, X } from "lucide-react";
 import { AccountMenu } from "./AccountMenu";
+import { RealtorChat } from "./RealtorChat";
 import { MarketSelect } from "./MarketSelect";
 import { SiteDisclaimerFooter } from "./Disclaimer";
 import type { PublicViewer } from "../lib/viewer";
@@ -122,6 +123,8 @@ export function AppShell({
         </main>
         <SiteDisclaimerFooter />
       </div>
+
+      <RealtorChat viewer={viewer} />
 
       <nav
         aria-label="Primary"

@@ -97,7 +97,9 @@ export function PicksList({
                         Models
                       </Link>
                       <SaveDealButton dealId={d.id} dealType="property" initialSaved={saved.has(d.id)} compact />
-                      <GetMoreInfoButton dealId={d.id} dealType="property" label="Address" className="min-h-9 px-2.5 text-xs" />
+                      {d.address ? null : (
+                        <GetMoreInfoButton dealId={d.id} dealType="property" label="Address" className="min-h-9 px-2.5 text-xs" />
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -110,7 +112,9 @@ export function PicksList({
       {!deals.length ? <p className="text-sm text-taupe">No deals match that filter.</p> : null}
       <p className="text-xs text-taupe">
         Rank follows this week’s net yield inside this property type. Mortgage modeled at 7%, 30 years, 50% down.
-        Street addresses are sent when you ask for one.
+        {deals.some((d) => d.address)
+          ? "Street addresses are shown because you are signed in."
+          : "Street addresses are sent when you ask for one."}
       </p>
     </section>
   );

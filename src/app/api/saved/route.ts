@@ -23,8 +23,8 @@ export async function POST(req: Request) {
   const dealType = body.dealType === "land" ? "land" : "property";
   if (!dealId) return NextResponse.json({ error: "dealId is required" }, { status: 400 });
 
-  const property = dealType === "property" ? await propertyById(dealId) : null;
-  const land = dealType === "land" ? await landById(dealId) : null;
+  const property = dealType === "property" ? await propertyById(dealId, true) : null;
+  const land = dealType === "land" ? await landById(dealId, true) : null;
   if (!property && !land) return NextResponse.json({ error: "Unknown deal" }, { status: 404 });
 
   const toggled = await toggleSaved(viewer.id, { id: dealId, kind: dealType });

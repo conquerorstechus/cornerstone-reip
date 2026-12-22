@@ -13,7 +13,7 @@ export async function POST() {
     return NextResponse.json({ error: "Save a few properties first." }, { status: 400 });
   }
 
-  const [properties, land] = await Promise.all([getProperties(), getLand()]);
+  const [properties, land] = await Promise.all([getProperties(true), getLand(true)]);
   const savedIds = new Set(viewer.saved.map((s) => s.id));
   const homes = properties.filter((p) => savedIds.has(p.id));
   const lots = land.filter((l) => savedIds.has(l.id));

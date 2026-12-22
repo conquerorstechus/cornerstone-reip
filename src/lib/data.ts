@@ -667,33 +667,41 @@ export const DIGEST: DigestReport = {
   deals: PROPERTIES,
 };
 
-/** Live digest properties from SAM_LIST_URL or local sams-list JSON. */
-export async function getProperties(): Promise<Property[]> {
+function hideHome(deal: Property): Property {
+  return { ...deal, address: "", zillowUrl: undefined };
+}
+
+function hideLand(parcel: LandParcel): LandParcel {
+  return { ...parcel, address: "", zillowUrl: undefined };
+}
+
+/** Live digest properties from SAM_LIST_URL or local sams-list JSON. Pass reveal only for a signed-in viewer or lead delivery. */
+export async function getProperties(reveal = false): Promise<Property[]> {
   try {
-    const items = await fetchSamList();
+    const items = await fetchSamList(reveal);
     const live = propertiesFromSamList(items);
-    if (live.length) return live;
+    if (live.length) return reveal ? live : live.map(hideHome);
   } catch {
     // Fall back to static book when remote/local list is unavailable.
   }
-  return PROPERTIES;
+  return reveal ? PROPERTIES : PROPERTIES.map(hideHome);
 }
 
-export async function getLand(): Promise<LandParcel[]> {
+export async function getLand(reveal = false): Promise<LandParcel[]> {
   try {
-    const items = await fetchSamList();
+    const items = await fetchSamList(reveal);
     const live = landFromSamList(items);
-    if (live.length) return live;
+    if (live.length) return reveal ? live : live.map(hideLand);
   } catch {
     // Fall back to static land book.
   }
-  return LAND;
+  return reveal ? LAND : LAND.map(hideLand);
 }
 
-export async function getDigest(): Promise<DigestReport> {
+export async function getDigest(reveal = false): Promise<DigestReport> {
   try {
-    const items = await fetchSamList();
-    const deals = propertiesFromSamList(items);
+    const items = await fetchSamList(reveal);
+    const deals = propertiesFromSamList(items).map((deal) => (reveal ? deal : hideHome(deal)));
     if (deals.length) {
       const scrape = items.find((i) => i.scrape_date)?.scrape_date;
       return digestFromProperties(deals, scrape);
@@ -701,11 +709,11 @@ export async function getDigest(): Promise<DigestReport> {
   } catch {
     // Fall back below.
   }
-  return DIGEST;
+  return reveal ? DIGEST : { ...DIGEST, deals: DIGEST.deals.map(hideHome) };
 }
 
-export async function propertyById(id: string) {
-  const list = await getProperties();
+export async function propertyById(id: string, reveal = false) {
+  const list = await getProperties(reveal);
   return list.find((p) => p.id === id);
 }
 
@@ -713,8 +721,8 @@ export function areaBySlug(slug: string) {
   return AREAS.find((a) => a.slug === slug);
 }
 
-export async function landById(id: string) {
-  const list = await getLand();
+export async function landById(id: string, reveal = false) {
+  const list = await getLand(reveal);
   return list.find((l) => l.id === id);
 }
 

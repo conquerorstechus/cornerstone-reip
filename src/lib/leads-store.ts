@@ -9,7 +9,8 @@ export type LeadKind =
   | "saved"
   | "download"
   | "watch"
-  | "review";
+  | "review"
+  | "chat";
 
 export type Lead = {
   id: string;

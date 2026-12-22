@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AddressViewNotice } from "../../../components/AddressViewNotice";
 import { GetMoreInfoButton } from "../../../components/GetMoreInfoButton";
 import { InvestmentModels } from "../../../components/InvestmentModels";
 import { OsmMap } from "../../../components/OsmMap";
@@ -52,7 +53,8 @@ export default async function LandDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const [l, viewer] = await Promise.all([landById(id), getViewer()]);
+  const viewer = await getViewer();
+  const l = await landById(id, Boolean(viewer));
   if (!l) notFound();
   const area = areaBySlug(l.areaSlug);
   const profile = getAppreciationProfile("land");
@@ -76,7 +78,8 @@ export default async function LandDetailPage({
           <h1 className="mt-2 text-2xl font-semibold text-navy sm:text-3xl">
             {lotLabel(l.acres, l.lotSqft)}
           </h1>
-          {viewer ? <p className="mt-1 text-base font-semibold text-navy">{l.address}</p> : null}
+          {viewer && l.address ? <p className="mt-1 text-base font-semibold text-navy">{l.address}</p> : null}
+          {viewer && l.address ? <AddressViewNotice dealId={l.id} dealType="land" /> : null}
           <p className="mt-1 text-sm text-taupe">
             {l.city}, FL {l.zip}
             {area ? (
@@ -119,7 +122,9 @@ export default async function LandDetailPage({
         {l.thesis ? <p className="text-sm leading-relaxed text-ink/80">{l.thesis}</p> : null}
 
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <GetMoreInfoButton dealId={l.id} dealType="land" className="w-full sm:w-auto" />
+          {viewer && l.address ? null : (
+            <GetMoreInfoButton dealId={l.id} dealType="land" className="w-full sm:w-auto" />
+          )}
           <SaveDealButton
             dealId={l.id}
             dealType="land"

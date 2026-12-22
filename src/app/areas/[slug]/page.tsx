@@ -15,16 +15,17 @@ export default async function AreaDetailPage({
   const { slug } = await params;
   const a = areaBySlug(slug);
   if (!a) notFound();
-  const [allDeals, allLand, viewer] = await Promise.all([getProperties(), getLand(), getViewer()]);
-  const savedIds = new Set(viewer?.saved.map((s) => s.id) ?? []);
+  const viewer = await getViewer();
   const reveal = Boolean(viewer);
-  const deals = allDeals
-    .filter((p) => p.areaSlug === slug)
-    .map((p) => (reveal ? p : { ...p, address: "" }));
+  const [allDeals, allLand] = await Promise.all([getProperties(reveal), getLand(reveal)]);
+  const savedIds = new Set(viewer?.saved.map((s) => s.id) ?? []);
+  const deals = allDeals.filter((p) => p.areaSlug === slug);
   const sfh = deals.filter((d) => (d.homeKind ?? "sfh") === "sfh");
   const condo = deals.filter((d) => d.homeKind === "condo");
   const townhome = deals.filter((d) => d.homeKind === "townhouse");
-  const land = allLand.filter((l) => l.areaSlug === slug);
+  const land = allLand
+    .filter((l) => l.areaSlug === slug)
+    .map((l) => (reveal ? l : { ...l, address: "" }));
   const mf = MULTIFAMILY.filter((m) => m.areaSlug === slug);
 
   return (
@@ -137,7 +138,8 @@ export default async function AreaDetailPage({
                 {l.city}, FL {l.zip}
               </p>
               <p className="text-sm text-taupe">
-                {l.acres} ac · {usd(l.asking)} · Address on request
+                {l.acres} ac · {usd(l.asking)}
+                {l.address ? ` · ${l.address}` : " · Address on request"}
               </p>
             </Link>
           ))}

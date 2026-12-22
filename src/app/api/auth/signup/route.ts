@@ -28,6 +28,15 @@ function optionalMoney(value: unknown): number | undefined {
 }
 
 export async function POST(req: Request) {
+  try {
+    return await createAccount(req);
+  } catch (err) {
+    console.error("Signup failed", err);
+    return NextResponse.json({ error: "Could not create that account. Try again." }, { status: 500 });
+  }
+}
+
+async function createAccount(req: Request) {
   let body: {
     name?: string;
     email?: string;

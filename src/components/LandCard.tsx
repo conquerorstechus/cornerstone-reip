@@ -66,7 +66,9 @@ export function LandCard({ parcel, saved = false }: { parcel: LandParcel; saved?
             </Link>
             <SaveDealButton dealId={parcel.id} dealType="land" initialSaved={saved} />
           </div>
-          <GetMoreInfoButton dealId={parcel.id} dealType="land" className="w-full" />
+          {parcel.address ? null : (
+            <GetMoreInfoButton dealId={parcel.id} dealType="land" className="w-full" />
+          )}
         </div>
       </div>
     </article>

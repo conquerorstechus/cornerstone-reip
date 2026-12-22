@@ -53,7 +53,7 @@ export default async function AccountPage() {
         <h2 className="text-xl font-semibold text-navy">Download the full book</h2>
         <p className="text-sm text-taupe">
           CSV and JSON include every ranked home and lot: price, rent, taxes, HOA, insurance, mortgage, cash flow, and return.
-          The listings feed does not include street addresses — ask for one on any row and we send it. Figures are estimates at 7%, 30 years, 50% down.
+          Signed-in accounts can see street addresses on the site. Figures are estimates at 7%, 30 years, 50% down.
         </p>
         <BookDownload signedIn layout="stack" />
       </section>

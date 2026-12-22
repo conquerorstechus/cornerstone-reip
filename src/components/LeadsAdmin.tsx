@@ -14,6 +14,7 @@ const FILTERS: { id: "all" | LeadKind; label: string }[] = [
   { id: "watch", label: "Alerts" },
   { id: "download", label: "Downloads" },
   { id: "subscribe", label: "Subscribe" },
+  { id: "chat", label: "Chats" },
 ];
 
 const KIND_LABEL: Record<LeadKind, string> = {
@@ -25,6 +26,7 @@ const KIND_LABEL: Record<LeadKind, string> = {
   watch: "Cash-flow alert",
   download: "Book download",
   subscribe: "Digest signup",
+  chat: "Website chat",
 };
 
 function when(iso: string) {

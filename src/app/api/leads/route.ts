@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getViewer } from "@/lib/accounts";
 import { landById, propertyById } from "@/lib/data";
 import { addLead, type Lead } from "@/lib/leads-store";
 import { leadWebhookUrl, postWebhook } from "@/lib/webhook";
@@ -36,13 +37,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const email = body.email?.trim() ?? "";
-  const phone = body.phone?.trim() ?? "";
+  const viewer = await getViewer();
+  const email = (body.email?.trim() || viewer?.email || "").trim();
+  const phone = (body.phone?.trim() || viewer?.phone || "").trim();
   if (!email || !phone) {
     return NextResponse.json({ error: "email and phone are required" }, { status: 400 });
   }
 
-  const name = body.name?.trim() ?? "";
+  const name = (body.name?.trim() || viewer?.name || "").trim();
 
   async function finish(payload: unknown, lead: Omit<Lead, "id" | "createdAt" | "delivered">) {
     const delivered = await postWebhook(leadWebhookUrl(), payload);
@@ -99,8 +101,8 @@ export async function POST(req: NextRequest) {
   }
 
   const dealType = body.dealType === "land" ? "land" : "property";
-  const property = dealType === "property" ? await propertyById(dealId) : null;
-  const land = dealType === "land" ? await landById(dealId) : null;
+  const property = dealType === "property" ? await propertyById(dealId, true) : null;
+  const land = dealType === "land" ? await landById(dealId, true) : null;
   if (!property && !land) {
     return NextResponse.json({ error: "Unknown deal" }, { status: 404 });
   }

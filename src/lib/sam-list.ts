@@ -142,12 +142,10 @@ function homeKindFor(item: SamListItem): "sfh" | "condo" | "townhouse" {
 }
 
 /**
- * Stable identity for a listing. The feed withholds `url` and `fullAddress`, so fall back to
- * the physical/pricing fingerprint. An empty seed would hash every listing to the same id.
+ * Stable identity for a listing. Public and full feeds must hash to the same id,
+ * so this always uses the physical/pricing fingerprint rather than address or URL.
  */
 export function listingSeed(item: SamListItem): string {
-  const direct = (item.url || item.fullAddress || "").trim();
-  if (direct) return direct;
   return [
     item.category,
     item.homeType,
@@ -303,26 +301,46 @@ export const LISTINGS_URL =
   process.env.SAM_LIST_URL?.trim() ||
   "https://n8n.srv1393511.hstgr.cloud/webhook/latest-listings";
 
+/** Server-only feed that still includes street addresses. Never send this URL to the browser. */
+export const LISTINGS_FULL_URL =
+  process.env.SAM_LIST_FULL_URL?.trim() ||
+  "https://n8n.srv1393511.hstgr.cloud/webhook/latest-listings-full-877f3a533df712ce83bc2e0421f67e0a";
+
+const LISTINGS_FULL_KEY =
+  process.env.SAM_LIST_FULL_KEY?.trim() || "Mkhp-o0wws7MLamgON4Z1cWVKhLv0PO9QI2G1YuwwcU";
+
 export const LISTINGS_CACHE_TAG = "latest-listings";
+export const LISTINGS_FULL_CACHE_TAG = "latest-listings-full";
 
 /** One hour. A new ranked file shows up the same day; the footer refresh control still forces a refetch. */
 export const LISTINGS_REVALIDATE_SECONDS = 60 * 60;
 
-/** Fetch Sam's list from the listings webhook (or SAM_LIST_URL). Falls back to the local file if that request fails. */
-export const fetchSamList = cache(async (): Promise<SamListItem[]> => {
+async function fetchListingsJson(url: string, headers: Record<string, string>, tag: string) {
+  const res = await fetch(url, {
+    headers: { Accept: "application/json", ...headers },
+    next: { revalidate: LISTINGS_REVALIDATE_SECONDS, tags: [tag] },
+  });
+  if (!res.ok) {
+    throw new Error(`Listings fetch failed: ${res.status} ${res.statusText}`);
+  }
+  const data = (await res.json()) as unknown;
+  if (!Array.isArray(data)) {
+    throw new Error("Listings URL must return a JSON array");
+  }
+  return data as SamListItem[];
+}
+
+/** Fetch Sam's list. `reveal` loads the address feed and must only run on the server for a signed-in viewer or a lead delivery. */
+export const fetchSamList = cache(async (reveal = false): Promise<SamListItem[]> => {
   try {
-    const res = await fetch(LISTINGS_URL, {
-      headers: { Accept: "application/json" },
-      next: { revalidate: LISTINGS_REVALIDATE_SECONDS, tags: [LISTINGS_CACHE_TAG] },
-    });
-    if (!res.ok) {
-      throw new Error(`Listings fetch failed: ${res.status} ${res.statusText}`);
+    if (reveal) {
+      return await fetchListingsJson(
+        LISTINGS_FULL_URL,
+        { "X-Reip-Listings-Key": LISTINGS_FULL_KEY },
+        LISTINGS_FULL_CACHE_TAG,
+      );
     }
-    const data = (await res.json()) as unknown;
-    if (!Array.isArray(data)) {
-      throw new Error("Listings URL must return a JSON array");
-    }
-    return data as SamListItem[];
+    return await fetchListingsJson(LISTINGS_URL, {}, LISTINGS_CACHE_TAG);
   } catch (err) {
     const local = await readLocalSamList();
     if (local) return local;
