@@ -14,6 +14,13 @@ export type DealFinancials = {
   taxMonthly: number;
   hoaMonthly: number;
   insuranceMonthly: number;
+  /**
+   * Ranked-list cash flow, when the deal already has one.
+   * Mortgage is never taken out of this figure.
+   */
+  cashFlowMonthly?: number;
+  /** Ranked-list net yield in percent, e.g. 7.6. Mortgage is not subtracted. */
+  netYieldPct?: number;
   rate?: number;
   termYears?: number;
 };
@@ -26,6 +33,9 @@ export type CashOnCashResult = {
   noiMonthly: number;
   cashFlowMonthly: number;
   cashFlowAnnual: number;
+  /** Yearly cash flow divided by price. Mortgage is not subtracted. */
+  netYield: number;
+  /** Same as netYield; kept for existing call sites. */
   cashOnCash: number;
   /** True when purchase is all-cash (100% down). */
   allCash: boolean;
@@ -46,7 +56,11 @@ export function operatingIncomeMonthly(f: DealFinancials): number {
   return f.rentMonthly - f.taxMonthly - f.hoaMonthly - f.insuranceMonthly;
 }
 
-/** Cash-on-cash at a given down-payment percent (1–100). */
+/**
+ * Cash flow and yield at a given down-payment percent (1–100).
+ * Mortgage is modeled from the down payment and shown separately.
+ * Cash flow and yield stay the same at every down payment.
+ */
 export function cashOnCashAtDown(
   f: DealFinancials,
   downPctPercent: number,
@@ -60,9 +74,10 @@ export function cashOnCashAtDown(
   const allCash = downPct >= 0.999;
   const mortgageMonthly = allCash ? 0 : mortgagePayment(price, downPct, rate, termYears);
   const noiMonthly = operatingIncomeMonthly(f);
-  const cashFlowMonthly = noiMonthly - mortgageMonthly;
+  const cashFlowMonthly = f.cashFlowMonthly ?? noiMonthly;
   const cashFlowAnnual = cashFlowMonthly * 12;
-  const cashOnCash = downPayment > 0 ? cashFlowAnnual / downPayment : 0;
+  const netYield =
+    f.netYieldPct != null ? f.netYieldPct / 100 : price > 0 ? cashFlowAnnual / price : 0;
 
   return {
     downPct,
@@ -72,7 +87,8 @@ export function cashOnCashAtDown(
     noiMonthly,
     cashFlowMonthly,
     cashFlowAnnual,
-    cashOnCash,
+    netYield,
+    cashOnCash: netYield,
     allCash,
   };
 }
@@ -97,11 +113,13 @@ export function appreciationSchedule(
       : remainingLoanBalance(coc.loanAmount, rate, termYears, year);
     const equity = propertyValue - loanBalance;
     const cumulativeCashFlow = coc.cashFlowAnnual * year;
-    const totalProfit = equity - coc.downPayment + cumulativeCashFlow;
-    const equityMultiple = coc.downPayment > 0 ? (equity + cumulativeCashFlow) / coc.downPayment : 0;
+    // Total gain still nets the modeled mortgage, so principal paydown is not counted twice.
+    const afterDebtCash = (coc.cashFlowAnnual - coc.mortgageMonthly * 12) * year;
+    const totalProfit = equity - coc.downPayment + afterDebtCash;
+    const equityMultiple = coc.downPayment > 0 ? (equity + afterDebtCash) / coc.downPayment : 0;
     const annualizedReturn =
       coc.downPayment > 0 && year > 0
-        ? Math.pow((equity + cumulativeCashFlow) / coc.downPayment, 1 / year) - 1
+        ? Math.pow((equity + afterDebtCash) / coc.downPayment, 1 / year) - 1
         : 0;
 
     rows.push({

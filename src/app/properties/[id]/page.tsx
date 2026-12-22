@@ -152,6 +152,8 @@ export default async function PropertyPage({
           taxMonthly: p.taxMonthly,
           hoaMonthly: p.hoaMonthly,
           insuranceMonthly: p.insuranceMonthly,
+          cashFlowMonthly: p.cashFlow,
+          netYieldPct: p.netYieldPct,
         }}
       />
 

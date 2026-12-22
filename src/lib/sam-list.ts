@@ -387,7 +387,7 @@ export function digestFromProperties(deals: Property[], scrapeDate?: string): Di
     date: dateLabel,
     source: "REIP · High ROI digest",
     intro:
-      "Greater Tampa deals ranked by net yield within each home type, and by price per acre for land. Mortgage estimated at 7% fixed, 30-year, 50% down. All figures are estimates.",
+      "Greater Tampa deals ranked by net yield within each home type, and by price per acre for land. Cash flow and yield leave the mortgage out. Mortgage estimated at 7% fixed, 30-year, 50% down. All figures are estimates.",
     deals,
   };
 }

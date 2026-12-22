@@ -35,7 +35,6 @@ export function InvestmentModels({
   );
   const selected = schedule[horizon - 1];
   const annualRate = annualRateForScenario(profile, scenario);
-  const halfDown = useMemo(() => cashOnCashAtDown(financials, 50), [financials]);
 
   const glance = useMemo(
     () =>
@@ -47,20 +46,20 @@ export function InvestmentModels({
   );
 
   const rentIncome = selected?.cumulativeCashFlow ?? 0;
-  const growthGain = selected ? selected.equity - coc.downPayment : 0;
 
   return (
     <section id="models" className="scroll-mt-24 space-y-4">
       <div>
         <h2 className="text-2xl font-semibold text-navy">Money models</h2>
         <p className="mt-1 text-sm text-taupe">
-          Half down, held 10 years. Each card assumes a different pace of price growth.
+          Half down, held 10 years. Each card assumes a different pace of price growth. Cash flow and
+          yield leave the mortgage out, because the payment depends on the down payment.
         </p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         {glance.map((s) => {
-          const total = s.row.cumulativeCashFlow + (s.row.equity - halfDown.downPayment);
+          const total = s.row.totalProfit;
           return (
             <div key={s.id} className="card p-4">
               <p className="eyebrow">{s.label} growth</p>
@@ -139,9 +138,18 @@ export function InvestmentModels({
               label="Cash each month"
               value={monthly(coc.cashFlowMonthly)}
               tone={coc.cashFlowMonthly >= 0 ? "good" : "bad"}
-              hint={coc.allCash ? "No mortgage" : `After ${monthly(coc.mortgageMonthly)} mortgage`}
+              hint="Mortgage left out"
             />
-            <Metric label="Cash-on-cash" value={pct(coc.cashOnCash * 100, 1)} hint="Yearly, on cash in" />
+            <Metric
+              label="Net yield"
+              value={pct(coc.netYield * 100, 1)}
+              hint="Yearly cash flow on the price"
+            />
+            <Metric
+              label="Mortgage"
+              value={monthly(coc.mortgageMonthly)}
+              hint={coc.allCash ? "All cash" : `${Math.round(downPct)}% down · 7% · 30 yr`}
+            />
             <Metric label={`Worth in ${horizon} yr`} value={usd(selected.propertyValue)} />
             <Metric
               label="Your equity"
@@ -155,9 +163,9 @@ export function InvestmentModels({
             />
             <Metric
               label="Total gain"
-              value={usd(rentIncome + growthGain)}
-              tone={rentIncome + growthGain >= 0 ? "good" : "bad"}
-              hint={`${pct(selected.annualizedReturn * 100, 1)} / yr avg`}
+              value={usd(selected.totalProfit)}
+              tone={selected.totalProfit >= 0 ? "good" : "bad"}
+              hint={`${pct(selected.annualizedReturn * 100, 1)} / yr avg · after modeled mortgage`}
               strong
             />
           </dl>
@@ -181,7 +189,7 @@ export function InvestmentModels({
               <tbody>
                 {schedule.map((row) => {
                   const rent = row.cumulativeCashFlow;
-                  const total = rent + (row.equity - coc.downPayment);
+                  const total = row.totalProfit;
                   return (
                     <tr
                       key={row.year}

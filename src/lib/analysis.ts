@@ -98,7 +98,7 @@ export function analyzeProperty(req: AnalysisRequest): AnalysisResult {
       { label: "Tax", value: monthly(tax) },
       { label: "HOA", value: monthly(hoa) },
       { label: "Insurance", value: monthly(insurance) },
-      { label: "Cash-on-cash", value: pct(((noi * 12) / (offer * ASSUMPTIONS.downPct)) * 100) },
+      { label: "Net yield", value: pct(((noi * 12) / offer) * 100), hint: "yearly cash flow on the offer" },
     ],
     cashFlow: { rent, tax, hoa, insurance, mortgage, noi, afterDebt, ask, offer },
     sections: [

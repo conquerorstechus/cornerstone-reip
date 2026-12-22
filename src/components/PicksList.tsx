@@ -111,7 +111,7 @@ export function PicksList({
 
       {!deals.length ? <p className="text-sm text-taupe">No deals match that filter.</p> : null}
       <p className="text-xs text-taupe">
-        Rank follows this week’s net yield inside this property type. Mortgage modeled at 7%, 30 years, 50% down.
+        Rank follows this week’s net yield inside this property type. Cash flow and yield leave the mortgage out. The mortgage line is modeled at 7%, 30 years, 50% down.
         {deals.some((d) => d.address)
           ? "Street addresses are shown because you are signed in."
           : "Street addresses are sent when you ask for one."}

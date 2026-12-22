@@ -38,7 +38,7 @@ export async function realtorReply(opts: {
   }
 
   if (/\b(cash flow|yield|mortgage|down payment|rent)\b/i.test(text)) {
-    return "Cash flow here is rent minus tax, HOA, and insurance. The mortgage line is separate, modeled at 7%, 30 years, and 50% down. Rank follows net yield for homes and price per acre for land. Those figures are estimates, not a promise of return.";
+    return "Cash flow here is rent minus tax, HOA, and insurance. Yield is that yearly cash flow divided by the price. The mortgage is left out of both, because the payment depends on the down payment. The mortgage line is shown separately, modeled at 7%, 30 years, and 50% down. Rank follows net yield for homes and price per acre for land. Those figures are estimates, not a promise of return.";
   }
 
   if (/\b(condos?|townhomes?|townhouses?|single[- ]family|houses?|land|lots?|deals?|lists?|ranks?|ranked)\b/i.test(lower)) {

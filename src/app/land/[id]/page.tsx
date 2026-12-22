@@ -115,8 +115,8 @@ export default async function LandDetailPage({
 
         <p className="text-sm text-taupe">
           Zoning {l.zoning} · Flood {l.floodZone} · Tax {monthly(l.taxMonthly ?? 0)} · Mortgage{" "}
-          {monthly(l.mortgageMonthly ?? 0)} at 50% down. Land rarely rents, so cash-on-cash is often
-          negative until you entitle or sell.
+          {monthly(l.mortgageMonthly ?? 0)} at 50% down. Land rarely rents, so cash flow is often
+          negative until you entitle or sell. The mortgage is shown separately.
         </p>
 
         {l.thesis ? <p className="text-sm leading-relaxed text-ink/80">{l.thesis}</p> : null}
