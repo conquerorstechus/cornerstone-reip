@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
 import { AddressViewNotice } from "../../../components/AddressViewNotice";
+import { CashFlowTip } from "../../../components/CashFlowTip";
 import { GetMoreInfoButton } from "../../../components/GetMoreInfoButton";
 import { InvestmentModels } from "../../../components/InvestmentModels";
 import { OsmMap } from "../../../components/OsmMap";
@@ -9,6 +11,7 @@ import { SaveDealButton } from "../../../components/SaveDealButton";
 import { assetClassFromHomeKind, getAppreciationProfile } from "../../../lib/appreciation";
 import { getViewer } from "../../../lib/accounts";
 import { areaBySlug, propertyById } from "../../../lib/data";
+import { figuresFromProperty } from "../../../lib/cashflow-breakdown";
 import { listingHeadline, monthly, usd } from "../../../lib/format";
 import { KIND_STYLE, picksPathForHomeKind } from "../../../lib/picks";
 
@@ -100,26 +103,18 @@ export default async function PropertyPage({
         </div>
 
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            ["Price", usd(p.offer || p.ask), ""],
-            ["Rent", p.rent > 0 ? monthly(p.rent) : "n/a", ""],
-            ["Costs", monthly(carrying), "Tax, HOA, insurance"],
-            ["Cash flow", monthly(p.cashFlow), p.cashFlow >= 0 ? "good" : "bad"],
-          ].map(([k, v, t]) => (
-            <div key={k} className="rounded-xl bg-paper px-3 py-3">
-              <dt className="eyebrow">{k}</dt>
-              <dd
-                className={`mt-1 font-display text-lg font-semibold tabular-nums ${
-                  t === "good" ? "text-success" : t === "bad" ? "text-danger" : "text-navy"
-                }`}
-              >
-                {v}
-              </dd>
-              {t && t !== "good" && t !== "bad" ? (
-                <p className="mt-0.5 text-[11px] text-taupe">{t}</p>
-              ) : null}
-            </div>
-          ))}
+          <HeaderStat label="Price" value={usd(p.offer || p.ask)} />
+          <HeaderStat label="Rent" value={p.rent > 0 ? monthly(p.rent) : "n/a"} />
+          <HeaderStat label="Costs" value={monthly(carrying)} hint="Tax, HOA, insurance" />
+          <HeaderStat
+            label="Cash flow"
+            value={
+              <CashFlowTip kind="cashFlow" figures={figuresFromProperty(p)}>
+                {monthly(p.cashFlow)}
+              </CashFlowTip>
+            }
+            tone={p.cashFlow >= 0 ? "good" : "bad"}
+          />
         </dl>
 
         <p className="text-sm text-taupe">
@@ -154,12 +149,39 @@ export default async function PropertyPage({
           insuranceMonthly: p.insuranceMonthly,
           cashFlowMonthly: p.cashFlow,
           netYieldPct: p.netYieldPct,
+          askPrice: p.ask,
         }}
       />
 
       {area ? (
         <OsmMap lat={area.lat} lng={area.lng} zoom={12} label={`${area.name} · Greater Tampa`} />
       ) : null}
+    </div>
+  );
+}
+
+function HeaderStat({
+  label,
+  value,
+  hint,
+  tone,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: string;
+  tone?: "good" | "bad";
+}) {
+  return (
+    <div className="rounded-xl bg-paper px-3 py-3">
+      <dt className="eyebrow">{label}</dt>
+      <dd
+        className={`mt-1 font-display text-lg font-semibold tabular-nums ${
+          tone === "good" ? "text-success" : tone === "bad" ? "text-danger" : "text-navy"
+        }`}
+      >
+        {value}
+      </dd>
+      {hint ? <p className="mt-0.5 text-[11px] text-taupe">{hint}</p> : null}
     </div>
   );
 }

@@ -1,6 +1,9 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { CashFlowTip } from "./CashFlowTip";
 import { GetMoreInfoButton } from "./GetMoreInfoButton";
 import { SaveDealButton } from "./SaveDealButton";
+import { figuresFromProperty } from "../lib/cashflow-breakdown";
 import { cashDownYearlyRor, monthly, pct, truncateCopy, underwritingLine, usd } from "../lib/format";
 import { KIND_STYLE } from "../lib/picks";
 import type { Property } from "../lib/types";
@@ -22,6 +25,7 @@ export function DealCard({
   const yearlyRor =
     deal.netYieldPct ??
     cashDownYearlyRor({ cashFlowMonthly: deal.cashFlow, purchasePrice: purchase }) * 100;
+  const figures = figuresFromProperty(deal);
   const modelsHref = `/properties/${encodeURIComponent(deal.id)}`;
   const flags = (deal.flags ?? []).slice(0, 4);
 
@@ -50,8 +54,24 @@ export function DealCard({
         <dl className="grid grid-cols-2 gap-3 rounded-xl bg-paper px-4 py-3">
           <Stat label="Price" value={usd(purchase)} />
           <Stat label="Rent" value={deal.rent > 0 ? monthly(deal.rent) : "n/a"} />
-          <Stat label="Cash flow" value={monthly(deal.cashFlow)} tone={deal.cashFlow >= 0 ? "good" : "bad"} />
-          <Stat label="Net yield" value={pct(yearlyRor, 1)} tone={yearlyRor >= 0 ? "good" : "bad"} />
+          <Stat
+            label="Cash flow"
+            value={
+              <CashFlowTip kind="cashFlow" figures={figures}>
+                {monthly(deal.cashFlow)}
+              </CashFlowTip>
+            }
+            tone={deal.cashFlow >= 0 ? "good" : "bad"}
+          />
+          <Stat
+            label="Net yield"
+            value={
+              <CashFlowTip kind="yield" figures={figures}>
+                {pct(yearlyRor, 1)}
+              </CashFlowTip>
+            }
+            tone={yearlyRor >= 0 ? "good" : "bad"}
+          />
         </dl>
 
         <p className="text-xs leading-relaxed text-taupe">{underwritingLine(deal)}</p>
@@ -89,12 +109,12 @@ export function DealCard({
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone?: "good" | "bad" }) {
+function Stat({ label, value, tone }: { label: string; value: ReactNode; tone?: "good" | "bad" }) {
   return (
     <div className="min-w-0">
       <dt className="eyebrow">{label}</dt>
       <dd
-        className={`mt-1 truncate font-display text-base font-semibold tabular-nums ${
+        className={`mt-1 font-display text-base font-semibold tabular-nums ${
           tone === "good" ? "text-success" : tone === "bad" ? "text-danger" : "text-navy"
         }`}
       >

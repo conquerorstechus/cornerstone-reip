@@ -5,6 +5,7 @@ import type { AppreciationProfile, AppreciationScenario } from "../lib/appreciat
 import { annualRateForScenario } from "../lib/appreciation";
 import { appreciationSchedule, cashOnCashAtDown, type DealFinancials } from "../lib/investment";
 import { monthly, pct, usd } from "../lib/format";
+import { CashFlowTip } from "./CashFlowTip";
 
 const SCENARIOS: { id: AppreciationScenario; label: string; plain: string }[] = [
   { id: "historical", label: "Last 10 years", plain: "Repeats how this property type grew in Tampa over the past decade." },
@@ -46,6 +47,17 @@ export function InvestmentModels({
   );
 
   const rentIncome = selected?.cumulativeCashFlow ?? 0;
+  const figures = {
+    rent: financials.rentMonthly,
+    taxMonthly: financials.taxMonthly,
+    hoaMonthly: financials.hoaMonthly,
+    insuranceMonthly: financials.insuranceMonthly,
+    cashFlow: coc.cashFlowMonthly,
+    mortgageMonthly: coc.mortgageMonthly,
+    ask: financials.askPrice ?? financials.purchasePrice,
+    yieldPct: coc.netYield * 100,
+    downPct,
+  };
 
   return (
     <section id="models" className="scroll-mt-24 space-y-4">
@@ -136,13 +148,21 @@ export function InvestmentModels({
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Metric
               label="Cash each month"
-              value={monthly(coc.cashFlowMonthly)}
+              value={
+                <CashFlowTip kind="cashFlow" figures={figures}>
+                  {monthly(coc.cashFlowMonthly)}
+                </CashFlowTip>
+              }
               tone={coc.cashFlowMonthly >= 0 ? "good" : "bad"}
               hint="Mortgage left out"
             />
             <Metric
               label="Net yield"
-              value={pct(coc.netYield * 100, 1)}
+              value={
+                <CashFlowTip kind="yield" figures={figures}>
+                  {pct(coc.netYield * 100, 1)}
+                </CashFlowTip>
+              }
               hint="Yearly cash flow on the price"
             />
             <Metric
@@ -271,7 +291,7 @@ function Metric({
   strong,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   hint?: ReactNode;
   tone?: "good" | "bad";
   strong?: boolean;

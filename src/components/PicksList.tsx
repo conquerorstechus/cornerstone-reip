@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { CashFlowTip } from "./CashFlowTip";
 import { DealCard } from "./DealCard";
 import { GetMoreInfoButton } from "./GetMoreInfoButton";
 import { SaveDealButton } from "./SaveDealButton";
+import { figuresFromProperty } from "../lib/cashflow-breakdown";
 import { cashDownYearlyRor, monthly, pct, underwritingLine, usd } from "../lib/format";
 import type { Property } from "../lib/types";
 import type { PicksKind } from "../lib/picks";
@@ -67,6 +69,7 @@ export function PicksList({
               const ror =
                 d.netYieldPct ??
                 cashDownYearlyRor({ cashFlowMonthly: d.cashFlow, purchasePrice: purchase }) * 100;
+              const figures = figuresFromProperty(d);
               return (
                 <tr key={d.id} className="border-t border-line align-top">
                   <td className="px-3 py-3 font-display text-base font-semibold text-navy">{d.rank ?? "—"}</td>
@@ -86,10 +89,14 @@ export function PicksList({
                   <td className="px-3 py-3 font-semibold whitespace-nowrap text-navy">{usd(purchase)}</td>
                   <td className="px-3 py-3 whitespace-nowrap text-navy">{d.rent > 0 ? monthly(d.rent) : "n/a"}</td>
                   <td className={`px-3 py-3 font-semibold whitespace-nowrap ${d.cashFlow >= 0 ? "text-success" : "text-danger"}`}>
-                    {monthly(d.cashFlow)}
+                    <CashFlowTip kind="cashFlow" figures={figures}>
+                      {monthly(d.cashFlow)}
+                    </CashFlowTip>
                   </td>
                   <td className={`px-3 py-3 font-semibold whitespace-nowrap ${ror >= 0 ? "text-success" : "text-danger"}`}>
-                    {pct(ror, 1)}
+                    <CashFlowTip kind="yield" figures={figures}>
+                      {pct(ror, 1)}
+                    </CashFlowTip>
                   </td>
                   <td className="px-3 py-3">
                     <div className="flex items-center justify-end gap-1.5">
@@ -111,7 +118,7 @@ export function PicksList({
 
       {!deals.length ? <p className="text-sm text-taupe">No deals match that filter.</p> : null}
       <p className="text-xs text-taupe">
-        Rank follows this week’s net yield inside this property type. Cash flow and yield leave the mortgage out. The mortgage line is modeled at 7%, 30 years, 50% down.
+        Rank follows this week’s net yield inside this property type. Tap cash flow or yield to see the math. The mortgage is left out, and the mortgage line is modeled at 7%, 30 years, 50% down.
         {deals.some((d) => d.address)
           ? "Street addresses are shown because you are signed in."
           : "Street addresses are sent when you ask for one."}

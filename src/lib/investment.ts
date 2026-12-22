@@ -21,6 +21,8 @@ export type DealFinancials = {
   cashFlowMonthly?: number;
   /** Ranked-list net yield in percent, e.g. 7.6. Mortgage is not subtracted. */
   netYieldPct?: number;
+  /** Asking price used for the ranked yield, when it differs from the offer. */
+  askPrice?: number;
   rate?: number;
   termYears?: number;
 };
