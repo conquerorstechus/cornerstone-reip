@@ -40,6 +40,8 @@ export type Property = {
   insuranceMonthly: number;
   mortgageMonthly: number;
   cashFlow: number;
+  /** Backend rank metric: yearly net yield, already in percent (7.6 means 7.6%). */
+  netYieldPct?: number;
   vacancyNote?: string;
   flags?: string[];
   tags: string[];

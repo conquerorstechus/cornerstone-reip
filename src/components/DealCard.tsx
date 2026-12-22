@@ -19,7 +19,9 @@ export function DealCard({
   const kind = deal.homeKind ?? "sfh";
   const style = KIND_STYLE[kind];
   const purchase = deal.offer || deal.ask;
-  const yearlyRor = cashDownYearlyRor({ cashFlowMonthly: deal.cashFlow, purchasePrice: purchase });
+  const yearlyRor =
+    deal.netYieldPct ??
+    cashDownYearlyRor({ cashFlowMonthly: deal.cashFlow, purchasePrice: purchase }) * 100;
   const modelsHref = `/properties/${encodeURIComponent(deal.id)}`;
   const flags = (deal.flags ?? []).slice(0, 4);
 
@@ -49,7 +51,7 @@ export function DealCard({
           <Stat label="Price" value={usd(purchase)} />
           <Stat label="Rent" value={deal.rent > 0 ? monthly(deal.rent) : "n/a"} />
           <Stat label="Cash flow" value={monthly(deal.cashFlow)} tone={deal.cashFlow >= 0 ? "good" : "bad"} />
-          <Stat label="Yearly ROR" value={pct(yearlyRor * 100, 1)} tone={yearlyRor >= 0 ? "good" : "bad"} />
+          <Stat label="Net yield" value={pct(yearlyRor, 1)} tone={yearlyRor >= 0 ? "good" : "bad"} />
         </dl>
 
         <p className="text-xs leading-relaxed text-taupe">{underwritingLine(deal)}</p>

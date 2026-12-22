@@ -14,6 +14,7 @@ export function PicksList({
   dateLabel,
   savedIds,
   minCashFlow,
+  range,
 }: {
   kind: PicksKind;
   deals: Property[];
@@ -21,6 +22,7 @@ export function PicksList({
   dateLabel: string;
   savedIds: string[];
   minCashFlow?: number;
+  range?: string;
 }) {
   const meta = PICKS_META[kind];
   const saved = new Set(savedIds);
@@ -32,6 +34,7 @@ export function PicksList({
         count={deals.length}
         total={total}
         sub={dateLabel}
+        range={range}
       />
 
       <div className="grid gap-4 md:grid-cols-2 xl:hidden">
@@ -54,14 +57,16 @@ export function PicksList({
               <th className="px-3 py-3 font-bold">Price</th>
               <th className="px-3 py-3 font-bold">Rent</th>
               <th className="px-3 py-3 font-bold">Cash flow</th>
-              <th className="px-3 py-3 font-bold">ROR</th>
+              <th className="px-3 py-3 font-bold">Yield</th>
               <th className="px-3 py-3 font-bold"> </th>
             </tr>
           </thead>
           <tbody>
             {deals.map((d) => {
               const purchase = d.offer || d.ask;
-              const ror = cashDownYearlyRor({ cashFlowMonthly: d.cashFlow, purchasePrice: purchase });
+              const ror =
+                d.netYieldPct ??
+                cashDownYearlyRor({ cashFlowMonthly: d.cashFlow, purchasePrice: purchase }) * 100;
               return (
                 <tr key={d.id} className="border-t border-line align-top">
                   <td className="px-3 py-3 font-display text-base font-semibold text-navy">{d.rank ?? "—"}</td>
@@ -84,7 +89,7 @@ export function PicksList({
                     {monthly(d.cashFlow)}
                   </td>
                   <td className={`px-3 py-3 font-semibold whitespace-nowrap ${ror >= 0 ? "text-success" : "text-danger"}`}>
-                    {pct(ror * 100, 1)}
+                    {pct(ror, 1)}
                   </td>
                   <td className="px-3 py-3">
                     <div className="flex items-center justify-end gap-1.5">
@@ -104,7 +109,7 @@ export function PicksList({
 
       {!deals.length ? <p className="text-sm text-taupe">No deals match that filter.</p> : null}
       <p className="text-xs text-taupe">
-        Every deal in this week’s feed is listed, ranked by cash flow inside this property type. Mortgage modeled at 7%, 30 years, 50% down.
+        Rank follows this week’s net yield inside this property type. Mortgage modeled at 7%, 30 years, 50% down.
         Street addresses are sent when you ask for one.
       </p>
     </section>
@@ -116,18 +121,20 @@ export function ListHeader({
   count,
   total,
   sub,
+  range,
 }: {
   title: string;
   count: number;
   total?: number;
   sub?: string;
+  range?: string;
 }) {
   const filtered = total != null && total !== count;
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
       <h2 className="text-2xl font-semibold text-navy">{title}</h2>
       <p className="text-sm text-taupe">
-        {filtered ? `${count} of ${total}` : `All ${count}`}
+        {range ?? (filtered ? `${count} of ${total}` : `All ${count}`)}
         {sub ? ` · ${sub}` : ""}
       </p>
     </div>

@@ -6,10 +6,11 @@ import { isDealView, PICKS_META, type DealView } from "../lib/picks";
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; page?: string }>;
 }) {
   const sp = await searchParams;
   const initial: DealView = isDealView(sp.view ?? "") ? (sp.view as DealView) : "condos";
+  const initialPage = Math.max(1, Number.parseInt(sp.page ?? "1", 10) || 1);
   const [digest, land, viewer] = await Promise.all([getDigest(), getLand(), getViewer()]);
   const reveal = Boolean(viewer);
   const deals = reveal ? digest.deals : digest.deals.map((d) => ({ ...d, address: "" }));
@@ -20,5 +21,14 @@ export default async function HomePage({
     sfh: deals.filter((d) => (d.homeKind ?? "sfh") === PICKS_META.sfh.homeKind),
   };
 
-  return <PicksBrowser groups={groups} land={lots} dateLabel={digest.date} initial={initial} viewer={viewer} />;
+  return (
+    <PicksBrowser
+      groups={groups}
+      land={lots}
+      dateLabel={digest.date}
+      initial={initial}
+      initialPage={initialPage}
+      viewer={viewer}
+    />
+  );
 }

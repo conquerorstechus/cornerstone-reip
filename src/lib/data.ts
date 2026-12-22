@@ -663,7 +663,7 @@ export const DIGEST: DigestReport = {
   date: "Friday, August 21, 2026",
   source: "REIP · High ROI digest",
   intro:
-    "Greater Tampa deals ranked by cash flow. Mortgage estimated at 7% fixed, 30-year, 50% down. All figures are estimates.",
+    "Greater Tampa deals ranked by net yield. Mortgage estimated at 7% fixed, 30-year, 50% down. All figures are estimates.",
   deals: PROPERTIES,
 };
 

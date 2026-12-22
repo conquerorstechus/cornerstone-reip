@@ -23,7 +23,9 @@ const SHORT: Record<DealView, string> = {
   land: "Land",
 };
 
-type HomeSort = "rank" | "price" | "rent" | "ror";
+const PAGE_SIZE = 10;
+
+type HomeSort = "rank" | "cashFlow" | "price" | "rent" | "yield";
 type LandSort = "rank" | "price" | "acres";
 
 export function PicksBrowser({
@@ -31,12 +33,14 @@ export function PicksBrowser({
   land,
   dateLabel,
   initial,
+  initialPage,
   viewer,
 }: {
   groups: Record<PicksKind, Property[]>;
   land: LandParcel[];
   dateLabel: string;
   initial: DealView;
+  initialPage: number;
   viewer: PublicViewer | null;
 }) {
   const router = useRouter();
@@ -44,10 +48,26 @@ export function PicksBrowser({
   const [query, setQuery] = useState("");
   const [homeSort, setHomeSort] = useState<HomeSort>("rank");
   const [landSort, setLandSort] = useState<LandSort>("rank");
+  const [page, setPage] = useState(initialPage);
+
+  function hrefFor(next: DealView, nextPage: number) {
+    const params = new URLSearchParams();
+    if (next !== "condos") params.set("view", next);
+    if (nextPage > 1) params.set("page", String(nextPage));
+    const q = params.toString();
+    return q ? `/?${q}` : "/";
+  }
 
   function select(next: DealView) {
     setKind(next);
-    router.replace(next === "condos" ? "/" : `/?view=${next}`, { scroll: false });
+    setPage(1);
+    router.replace(hrefFor(next, 1), { scroll: false });
+  }
+
+  function goTo(nextPage: number) {
+    setPage(nextPage);
+    router.replace(hrefFor(kind, nextPage), { scroll: false });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   const count = (id: DealView) => (id === "land" ? (land?.length ?? 0) : (groups[id]?.length ?? 0));
@@ -64,13 +84,23 @@ export function PicksBrowser({
     () => sortLand(filterLand(land, query), landSort),
     [land, query, landSort],
   );
+  const activeCount = kind === "land" ? filteredLand.length : filteredHomes.length;
+  const pageCount = Math.max(1, Math.ceil(activeCount / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount);
+  const pageStart = (safePage - 1) * PAGE_SIZE;
+  const pagedHomes = filteredHomes.slice(pageStart, pageStart + PAGE_SIZE);
+  const pagedLand = filteredLand.slice(pageStart, pageStart + PAGE_SIZE);
+  const rangeLabel =
+    activeCount === 0
+      ? "0"
+      : `${pageStart + 1}–${Math.min(pageStart + PAGE_SIZE, activeCount)} of ${activeCount}`;
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 xl:max-w-none">
       <div className="card flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div>
           <p className="eyebrow text-magenta">FULL BOOK</p>
-          <h1 className="mt-1 text-xl font-semibold text-navy sm:text-2xl">Every deal, ranked by cash flow</h1>
+          <h1 className="mt-1 text-xl font-semibold text-navy sm:text-2xl">Every deal, ranked</h1>
           <p className="mt-1 max-w-2xl text-sm text-taupe">
             {viewer
               ? "Save any row, or download the full spreadsheet of prices, rent, expenses, and cash flow."
@@ -110,41 +140,51 @@ export function PicksBrowser({
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setPage(1);
+          }}
           placeholder="Filter by city, ZIP, or flag"
           className="h-11 w-full rounded-lg border border-line bg-white px-3 text-sm outline-none focus:border-blue sm:max-w-xs"
         />
         {kind === "land" ? (
           <select
             value={landSort}
-            onChange={(e) => setLandSort(e.target.value as LandSort)}
+            onChange={(e) => {
+              setLandSort(e.target.value as LandSort);
+              setPage(1);
+            }}
             className="h-11 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-navy outline-none focus:border-blue"
             aria-label="Sort land"
           >
-            <option value="rank">Sort by cash flow rank</option>
+            <option value="rank">Sort by rank</option>
             <option value="price">Sort by asking price</option>
             <option value="acres">Sort by lot size</option>
           </select>
         ) : (
           <select
             value={homeSort}
-            onChange={(e) => setHomeSort(e.target.value as HomeSort)}
+            onChange={(e) => {
+              setHomeSort(e.target.value as HomeSort);
+              setPage(1);
+            }}
             className="h-11 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-navy outline-none focus:border-blue"
             aria-label="Sort homes"
           >
-            <option value="rank">Sort by cash flow rank</option>
+            <option value="rank">Sort by rank</option>
+            <option value="yield">Sort by net yield</option>
+            <option value="cashFlow">Sort by cash flow</option>
             <option value="price">Sort by price</option>
             <option value="rent">Sort by rent</option>
-            <option value="ror">Sort by yearly return</option>
           </select>
         )}
       </div>
 
       {kind === "land" ? (
         <section className="space-y-4">
-          <ListHeader title="Land for sale" count={filteredLand.length} total={land.length} sub={dateLabel} />
+          <ListHeader title="Land for sale" count={filteredLand.length} total={land.length} sub={dateLabel} range={rangeLabel} />
           <div className="grid gap-4 md:grid-cols-2 xl:hidden">
-            {filteredLand.map((parcel) => (
+            {pagedLand.map((parcel) => (
               <LandCard key={parcel.id} parcel={parcel} saved={saved.has(parcel.id)} />
             ))}
           </div>
@@ -161,7 +201,7 @@ export function PicksBrowser({
                 </tr>
               </thead>
               <tbody>
-                {filteredLand.map((parcel) => {
+                {pagedLand.map((parcel) => {
                   const cf = parcel.cashFlow ?? 0;
                   return (
                     <tr key={parcel.id} className="border-t border-line align-top">
@@ -197,16 +237,22 @@ export function PicksBrowser({
             </table>
           </div>
           {!filteredLand.length ? <p className="text-sm text-taupe">No lots match that filter.</p> : null}
+          <Pager page={safePage} pages={pageCount} onPage={goTo} />
+          <p className="text-xs text-taupe">Land is ranked by price per acre. Lower basis ranks higher.</p>
         </section>
       ) : (
-        <PicksList
-          kind={kind}
-          deals={filteredHomes}
-          total={homes.length}
-          dateLabel={dateLabel}
-          savedIds={savedIds}
-          minCashFlow={viewer?.minCashFlow}
-        />
+        <>
+          <PicksList
+            kind={kind}
+            deals={pagedHomes}
+            total={filteredHomes.length}
+            dateLabel={dateLabel}
+            savedIds={savedIds}
+            minCashFlow={viewer?.minCashFlow}
+            range={rangeLabel}
+          />
+          <Pager page={safePage} pages={pageCount} onPage={goTo} />
+        </>
       )}
 
       <section className="card p-4 sm:p-6">
@@ -233,12 +279,14 @@ function sortHomes(deals: Property[], sort: HomeSort) {
   const rows = [...deals];
   if (sort === "price") rows.sort((a, b) => (a.offer || a.ask) - (b.offer || b.ask));
   else if (sort === "rent") rows.sort((a, b) => b.rent - a.rent);
-  else if (sort === "ror") {
-    const ror = (d: Property) => {
+  else if (sort === "cashFlow") rows.sort((a, b) => b.cashFlow - a.cashFlow);
+  else if (sort === "yield") {
+    const yieldOf = (d: Property) => {
+      if (d.netYieldPct != null) return d.netYieldPct;
       const price = d.offer || d.ask;
-      return price > 0 ? d.cashFlow / price : 0;
+      return price > 0 ? (d.cashFlow * 12 * 100) / price : 0;
     };
-    rows.sort((a, b) => ror(b) - ror(a));
+    rows.sort((a, b) => yieldOf(b) - yieldOf(a));
   } else rows.sort((a, b) => (a.rank ?? 9999) - (b.rank ?? 9999));
   return rows;
 }
@@ -247,6 +295,41 @@ function filterLand(rows: LandParcel[], query: string) {
   const q = query.trim().toLowerCase();
   if (!q) return rows;
   return rows.filter((d) => [d.city, d.zip, d.zoning, ...(d.flags ?? [])].join(" ").toLowerCase().includes(q));
+}
+
+function Pager({
+  page,
+  pages,
+  onPage,
+}: {
+  page: number;
+  pages: number;
+  onPage: (page: number) => void;
+}) {
+  if (pages <= 1) return null;
+  return (
+    <nav aria-label="Deal pages" className="flex flex-wrap items-center justify-between gap-3">
+      <button
+        type="button"
+        className="btn btn-secondary disabled:opacity-40"
+        disabled={page <= 1}
+        onClick={() => onPage(page - 1)}
+      >
+        Previous
+      </button>
+      <p className="text-sm font-semibold text-navy">
+        Page {page} of {pages}
+      </p>
+      <button
+        type="button"
+        className="btn btn-secondary disabled:opacity-40"
+        disabled={page >= pages}
+        onClick={() => onPage(page + 1)}
+      >
+        Next
+      </button>
+    </nav>
+  );
 }
 
 function sortLand(rows: LandParcel[], sort: LandSort) {

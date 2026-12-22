@@ -19,7 +19,7 @@ export const PICKS_META: Record<
     kicker: "SINGLE FAMILY",
     accent: "#0b6bf2",
     soft: "bg-blue/10",
-    blurb: "Every detached house in this book, ranked by cash flow. Request the address and we send it right away.",
+    blurb: "Every detached house in this book, ranked by net yield. Request the address and we send it right away.",
   },
   condos: {
     homeKind: "condo",
@@ -27,7 +27,7 @@ export const PICKS_META: Record<
     kicker: "CONDOS",
     accent: "#ee1488",
     soft: "bg-magenta/10",
-    blurb: "Condo picks ranked by cash flow. Leave your email and phone — we send the address immediately.",
+    blurb: "Condos ranked by net yield. Leave your email and phone — we send the address immediately.",
   },
   townhomes: {
     homeKind: "townhouse",
@@ -35,7 +35,7 @@ export const PICKS_META: Record<
     kicker: "TOWNHOMES",
     accent: "#8c7f70",
     soft: "bg-magenta/10",
-    blurb: "Townhome picks ranked by cash flow. Get the street address sent to your inbox and phone.",
+    blurb: "Townhomes ranked by net yield. Get the street address sent to your inbox and phone.",
   },
 };
 

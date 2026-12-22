@@ -40,6 +40,9 @@ export type SamListItem = {
   monthlyMortgage?: number;
   mortgageUrl?: string;
   cashFlow?: number;
+  netYield?: number;
+  netYieldPct?: number;
+  pricePerAcre?: number;
   flags?: string[];
   category?: string;
   rank?: string | number;
@@ -215,6 +218,7 @@ export function mapSamItemToProperty(item: SamListItem): Property {
     insuranceMonthly: num(item.monthlyInsurance),
     mortgageMonthly: num(item.monthlyMortgage),
     cashFlow: num(item.cashFlow),
+    netYieldPct: num(item.netYieldPct) || undefined,
     flags: item.flags?.filter(Boolean),
     tags: tagsFor(item),
     areaSlug,
@@ -301,8 +305,8 @@ export const LISTINGS_URL =
 
 export const LISTINGS_CACHE_TAG = "latest-listings";
 
-/** One day. Refreshed only when a request arrives and the cache is stale, or on manual refresh. */
-export const LISTINGS_REVALIDATE_SECONDS = 60 * 60 * 24;
+/** One hour. A new ranked file shows up the same day; the footer refresh control still forces a refetch. */
+export const LISTINGS_REVALIDATE_SECONDS = 60 * 60;
 
 /** Fetch Sam's list from the listings webhook (or SAM_LIST_URL). Falls back to the local file if that request fails. */
 export const fetchSamList = cache(async (): Promise<SamListItem[]> => {
@@ -326,21 +330,22 @@ export const fetchSamList = cache(async (): Promise<SamListItem[]> => {
   }
 });
 
+function byFeedRank<T extends { rank?: number }>(rows: T[]): T[] {
+  const ranked = [...rows].sort((a, b) => (a.rank ?? 9999) - (b.rank ?? 9999));
+  if (ranked.every((row) => row.rank)) return ranked;
+  return ranked.map((row, i) => ({ ...row, rank: i + 1 }));
+}
+
 export function propertiesFromSamList(items: SamListItem[]): Property[] {
   const homes = withUniqueIds(items.filter(isHomeItem).map(mapSamItemToProperty));
   const rankKind = (kind: "sfh" | "condo" | "townhouse") =>
-    homes
-      .filter((p) => (p.homeKind ?? "sfh") === kind)
-      .sort((a, b) => b.cashFlow - a.cashFlow)
-      .map((p, i) => ({ ...p, rank: i + 1 }));
+    byFeedRank(homes.filter((p) => (p.homeKind ?? "sfh") === kind));
 
   return [...rankKind("sfh"), ...rankKind("condo"), ...rankKind("townhouse")];
 }
 
 export function landFromSamList(items: SamListItem[]): LandParcel[] {
-  return withUniqueIds(items.filter(isLandItem).map(mapSamItemToLand))
-    .sort((a, b) => (b.cashFlow ?? 0) - (a.cashFlow ?? 0) || a.asking - b.asking)
-    .map((l, i) => ({ ...l, rank: i + 1 }));
+  return byFeedRank(withUniqueIds(items.filter(isLandItem).map(mapSamItemToLand)));
 }
 
 export function digestFromProperties(deals: Property[], scrapeDate?: string): DigestReport {
@@ -364,7 +369,7 @@ export function digestFromProperties(deals: Property[], scrapeDate?: string): Di
     date: dateLabel,
     source: "REIP · High ROI digest",
     intro:
-      "Greater Tampa deals ranked by cash flow within each product type. Mortgage estimated at 7% fixed, 30-year, 50% down. All figures are estimates.",
+      "Greater Tampa deals ranked by net yield within each home type, and by price per acre for land. Mortgage estimated at 7% fixed, 30-year, 50% down. All figures are estimates.",
     deals,
   };
 }
